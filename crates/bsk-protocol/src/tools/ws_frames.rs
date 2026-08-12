@@ -128,8 +128,17 @@ mod tests {
 
     #[test]
     fn opcode_enum_serializes_lower() {
-        assert_eq!(serde_json::to_value(WsFrameOpcode::Text).unwrap(), json!("text"));
-        assert_eq!(serde_json::to_value(WsFrameOpcode::Binary).unwrap(), json!("binary"));
-        assert_eq!(serde_json::to_value(WsFrameOpcode::Close).unwrap(), json!("close"));
+        assert_eq!(
+            serde_json::to_value(WsFrameOpcode::Text).unwrap(),
+            json!("text")
+        );
+        assert_eq!(
+            serde_json::to_value(WsFrameOpcode::Binary).unwrap(),
+            json!("binary")
+        );
+        assert_eq!(
+            serde_json::to_value(WsFrameOpcode::Close).unwrap(),
+            json!("close")
+        );
     }
 }

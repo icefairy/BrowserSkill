@@ -64,7 +64,8 @@ import {
 } from "./navigation";
 import { handleNetwork, type NetworkCdpRunner } from "./network";
 import { handleNetworkBody, type NetworkBodyCdpRunner } from "./network_body";
-import type { NetworkBodyParams } from "@/transport/types";
+import { handleWsFrames, type WsFramesCdpRunner } from "./ws_frames";
+import type { NetworkBodyParams, WsFramesParams } from "@/transport/types";
 import {
   type CdpRunner,
   chromeTabsCaptureApi,
@@ -366,6 +367,14 @@ export class ToolDispatcher {
           req.params as NetworkBodyParams,
           this.cdp
             ? { cdp: this.cdp as unknown as NetworkBodyCdpRunner, tabsApi: chromeTabsApi }
+            : undefined,
+        );
+      case "tool.ws_frames":
+        return handleWsFrames(
+          this.sessions,
+          req.params as WsFramesParams,
+          this.cdp
+            ? { cdp: this.cdp as unknown as WsFramesCdpRunner, tabsApi: chromeTabsApi }
             : undefined,
         );
       case "tool.cookie_get":

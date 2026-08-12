@@ -36,6 +36,7 @@ pub mod tab;
 pub mod update;
 pub mod waits;
 pub mod window;
+pub mod ws_frames;
 
 use clap::{Args, Parser, Subcommand};
 
@@ -53,6 +54,7 @@ use crate::cli::interaction::{ClickArgs, FillArgs, HoverArgs, PressArgs, SelectA
 use crate::cli::navigate::{NavigateCommand, NavigateHistoryArgs, ReloadArgs};
 use crate::cli::network::NetworkArgs;
 use crate::cli::network_body::NetworkBodyArgs;
+use crate::cli::ws_frames::WsFramesArgs;
 use crate::cli::observe::ObserveArgs;
 use crate::cli::record::RecordCmd;
 use crate::cli::screenshot::ScreenshotArgs;
@@ -154,6 +156,10 @@ pub enum Command {
     /// Fetch a request or response body for a network entry.
     #[command(name = "network-body")]
     NetworkBody(NetworkBodyArgs),
+
+    /// Capture WebSocket frames sent/received on a tab.
+    #[command(name = "ws-frames")]
+    WsFrames(WsFramesArgs),
 
     /// Dump event listeners attached to a DOM element.
     #[command(name = "event-listeners")]

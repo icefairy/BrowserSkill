@@ -88,6 +88,7 @@ fn dispatch(cli: Cli, format: Format) -> Result<(), CliError> {
         Command::Console(args) => cli::console::dispatch(args, format),
         Command::Network(args) => cli::network::dispatch(args, format),
         Command::NetworkBody(args) => cli::network_body::dispatch(args, format),
+        Command::WsFrames(args) => cli::ws_frames::dispatch(args, format),
         Command::EventListeners(args) => cli::event_listeners::dispatch(args, format),
         Command::Cookie(args) => cli::cookie::dispatch(args, format),
         Command::DomSearch(args) => cli::dom_search::dispatch(args, format),

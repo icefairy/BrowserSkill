@@ -127,11 +127,7 @@ interface ParsedConsoleEntry extends Omit<ConsoleEntry, "sequence"> {}
 
 interface ParsedNetworkEntry extends Omit<NetworkEntry, "sequence"> {}
 
-interface ParsedWsFrameEntry
-  extends Omit<
-    WsFrameEntry,
-    "sequence"
-  > {}
+interface ParsedWsFrameEntry extends Omit<WsFrameEntry, "sequence"> {}
 
 /** Bounded request metadata remembered from `requestWillBeSent`. */
 interface NetworkRequestMeta {
@@ -1255,27 +1251,17 @@ function projectNetworkEntry(entry: NetworkEntry, maxTextChars: number): Network
   };
 }
 
-function parseWsFrame(
-  method: string,
-  params: unknown,
-): ParsedWsFrameEntry | null {
+function parseWsFrame(method: string, params: unknown): ParsedWsFrameEntry | null {
   const raw = (params ?? {}) as Record<string, unknown>;
-  const direction =
-    method === "WebSocket.frameSent"
-      ? "sent"
-      : "received";
-  const opcode = typeof raw.opcode === "string"
-    ? (raw.opcode as WsFrameOpcode)
-    : "text";
+  const direction = method === "WebSocket.frameSent" ? "sent" : "received";
+  const opcode = typeof raw.opcode === "string" ? (raw.opcode as WsFrameOpcode) : "text";
   const url = typeof raw.url === "string" ? raw.url : undefined;
   const timestamp = typeof raw.timestamp === "number" ? raw.timestamp : undefined;
   const byteSize = typeof raw.payloadData === "string" ? raw.payloadData.length : 0;
   const truncated = false;
 
-  const closeCode =
-    typeof raw.closeCode === "number" ? raw.closeCode : undefined;
-  const closeReason =
-    typeof raw.reason === "string" ? raw.reason : undefined;
+  const closeCode = typeof raw.closeCode === "number" ? raw.closeCode : undefined;
+  const closeReason = typeof raw.reason === "string" ? raw.reason : undefined;
 
   return {
     direction,
@@ -1290,16 +1276,11 @@ function parseWsFrame(
   };
 }
 
-function projectWsFrameEntry(
-  entry: WsFrameEntry,
-  maxTextChars: number,
-): WsFrameEntry {
+function projectWsFrameEntry(entry: WsFrameEntry, maxTextChars: number): WsFrameEntry {
   const projectedUrl = truncateOptionalText(entry.url, maxTextChars);
   const projectedText = truncateText(entry.text, maxTextChars);
   const projectedCloseReason =
-    entry.close_reason !== undefined
-      ? truncateText(entry.close_reason, maxTextChars)
-      : undefined;
+    entry.close_reason !== undefined ? truncateText(entry.close_reason, maxTextChars) : undefined;
   return {
     direction: entry.direction,
     opcode: entry.opcode,
