@@ -63,10 +63,7 @@ import {
   handleReload,
 } from "./navigation";
 import { handleNetwork, type NetworkCdpRunner } from "./network";
-import {
-  handleNetworkBody,
-  type NetworkBodyCdpRunner,
-} from "./network_body";
+import { handleNetworkBody, type NetworkBodyCdpRunner } from "./network_body";
 import type { NetworkBodyParams } from "@/transport/types";
 import {
   type CdpRunner,

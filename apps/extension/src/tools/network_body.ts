@@ -1,10 +1,6 @@
 import { ChromiumCdp } from "@/browser-driver/chromium-cdp";
 import type { SessionManager } from "@/session-manager/manager";
-import type {
-  NetworkBodyParams,
-  NetworkBodyResult,
-  RpcError,
-} from "@/transport/types";
+import type { NetworkBodyParams, NetworkBodyResult, RpcError } from "@/transport/types";
 import {
   type ChromeTabsApi,
   chromeTabsApi,
@@ -34,14 +30,8 @@ interface CdpPostDataReply {
 
 export interface NetworkBodyCdpRunner {
   trackSessionTab?(sessionId: string, tabId: number): void;
-  getResponseBody(
-    tabId: number,
-    requestId: string,
-  ): Promise<CdpBodyReply>;
-  getRequestPostData(
-    tabId: number,
-    requestId: string,
-  ): Promise<CdpPostDataReply>;
+  getResponseBody(tabId: number, requestId: string): Promise<CdpBodyReply>;
+  getRequestPostData(tabId: number, requestId: string): Promise<CdpPostDataReply>;
 }
 
 export interface NetworkBodyDeps {
@@ -97,12 +87,7 @@ export async function handleNetworkBody(
 ): Promise<NetworkBodyResult | RpcError> {
   const ctxOrErr = lookupSession(manager, params, "network_body");
   if (isRpcError(ctxOrErr)) return ctxOrErr;
-  const target = await resolveTargetTab(
-    manager,
-    ctxOrErr,
-    params.tab_id,
-    deps.tabsApi,
-  );
+  const target = await resolveTargetTab(manager, ctxOrErr, params.tab_id, deps.tabsApi);
   if (isRpcError(target)) return target;
 
   try {
@@ -125,10 +110,7 @@ export async function handleNetworkBody(
       }
       raw = decodeBody(reply.body ?? "", reply.base64Encoded);
     } else {
-      const reply = await deps.cdp.getRequestPostData(
-        target.tabId,
-        params.request_id,
-      );
+      const reply = await deps.cdp.getRequestPostData(target.tabId, params.request_id);
       if (reply.error) {
         return {
           tab_id: target.tabId,

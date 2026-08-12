@@ -15,6 +15,7 @@ pub mod emulate;
 pub mod ensure_daemon;
 pub mod error;
 pub mod evaluate;
+pub mod event_listeners;
 pub mod get_html;
 pub mod human_loop;
 pub mod install_skill;
@@ -44,12 +45,14 @@ use crate::cli::daemon::DaemonCmd;
 use crate::cli::dom_search::DomSearchArgs;
 use crate::cli::emulate::EmulateArgs;
 use crate::cli::evaluate::EvaluateArgs;
+use crate::cli::event_listeners::EventListenersArgs;
 use crate::cli::get_html::GetHtmlArgs;
 use crate::cli::human_loop::RequestHelpArgs;
 use crate::cli::install_skill::InstallSkillArgs;
 use crate::cli::interaction::{ClickArgs, FillArgs, HoverArgs, PressArgs, SelectArgs};
 use crate::cli::navigate::{NavigateCommand, NavigateHistoryArgs, ReloadArgs};
 use crate::cli::network::NetworkArgs;
+use crate::cli::network_body::NetworkBodyArgs;
 use crate::cli::observe::ObserveArgs;
 use crate::cli::record::RecordCmd;
 use crate::cli::screenshot::ScreenshotArgs;
@@ -147,6 +150,14 @@ pub enum Command {
 
     /// Read buffered network responses / failures.
     Network(NetworkArgs),
+
+    /// Fetch a request or response body for a network entry.
+    #[command(name = "network-body")]
+    NetworkBody(NetworkBodyArgs),
+
+    /// Dump event listeners attached to a DOM element.
+    #[command(name = "event-listeners")]
+    EventListeners(EventListenersArgs),
 
     /// Manage browser cookies (get/set/delete).
     Cookie(CookieArgs),
