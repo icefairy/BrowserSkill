@@ -387,6 +387,7 @@ async fn network_returns_buffered_entries() {
                     kind: NetworkEntryKind::Response,
                     method: Some("GET".into()),
                     url: Some("https://example.test/api".into()),
+                    request_id: Some("req-1".into()),
                     status: Some(404),
                     status_text: Some("Not Found".into()),
                     mime_type: Some("application/json".into()),

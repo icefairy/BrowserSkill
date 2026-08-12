@@ -180,6 +180,7 @@ export interface NetworkEntry {
   kind: NetworkEntryKind;
   method?: string;
   url?: string;
+  request_id?: string;
   status?: number;
   status_text?: string;
   mime_type?: string;
@@ -202,6 +203,25 @@ export interface NetworkResult {
   entries: NetworkEntry[];
   next_since: number;
   truncated: boolean;
+}
+
+export type NetworkBodyType = "response" | "request";
+
+export interface NetworkBodyParams {
+  session_id: string;
+  tab_id?: number;
+  request_id: string;
+  body_type: NetworkBodyType;
+  max_chars?: number;
+}
+
+export interface NetworkBodyResult {
+  tab_id: number;
+  text: string;
+  truncated: boolean;
+  byte_size: number;
+  mime_type?: string;
+  error_text?: string;
 }
 
 export interface Cookie {

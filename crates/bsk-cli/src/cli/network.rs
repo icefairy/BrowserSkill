@@ -117,6 +117,7 @@ mod tests {
             kind: NetworkEntryKind::Failure,
             method: Some("GET".into()),
             url: None,
+            request_id: None,
             status: None,
             status_text: None,
             mime_type: None,

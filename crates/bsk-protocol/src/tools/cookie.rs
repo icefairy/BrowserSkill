@@ -188,7 +188,7 @@ mod tests {
             tab_id: Some(7),
             name: "session".into(),
             domain: Some(".example.com".into()),
-            path: Some("/").into(),
+            path: Some("/".into()),
             url: None,
         };
         let value = serde_json::to_value(&params).unwrap();

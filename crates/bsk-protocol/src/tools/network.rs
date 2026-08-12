@@ -39,6 +39,9 @@ pub struct NetworkEntry {
     pub method: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub url: Option<String>,
+    /// CDP `requestId` — needed for `tool.network_body` to fetch request/response bodies.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub request_id: Option<String>,
     /// HTTP status code (`response` entries only).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub status: Option<u32>,
@@ -101,6 +104,7 @@ mod tests {
                     kind: NetworkEntryKind::Response,
                     method: Some("GET".into()),
                     url: Some("https://example.test/api".into()),
+                    request_id: Some("req-1".into()),
                     status: Some(404),
                     status_text: Some("Not Found".into()),
                     mime_type: Some("application/json".into()),
@@ -114,6 +118,7 @@ mod tests {
                     kind: NetworkEntryKind::Failure,
                     method: Some("GET".into()),
                     url: None,
+                    request_id: Some("req-2".into()),
                     status: None,
                     status_text: None,
                     mime_type: None,

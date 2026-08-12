@@ -390,6 +390,36 @@ export class ChromiumCdp {
     );
   }
 
+  /** Fetch the response body for a network request via CDP `Network.getResponseBody`. */
+  async getResponseBody(
+    tabId: number,
+    requestId: string,
+  ): Promise<{ body?: string; base64Encoded?: boolean }> {
+    if (!this.attachedTabs.has(tabId)) {
+      await this.ensureAttached(tabId);
+    }
+    return await this.send<{ body?: string; base64Encoded?: boolean }>(
+      tabId,
+      "Network.getResponseBody",
+      { requestId },
+    );
+  }
+
+  /** Fetch the request POST data via CDP `Network.getRequestPostData`. */
+  async getRequestPostData(
+    tabId: number,
+    requestId: string,
+  ): Promise<{ postData?: string; base64Encoded?: boolean; error?: string }> {
+    if (!this.attachedTabs.has(tabId)) {
+      await this.ensureAttached(tabId);
+    }
+    return await this.send<{
+      postData?: string;
+      base64Encoded?: boolean;
+      error?: string;
+    }>(tabId, "Network.getRequestPostData", { requestId });
+  }
+
   /** DOM search via CDP `DOM.performSearch` / `DOM.getSearchResults` / `DOM.discardSearchResults`. */
   async performSearch(
     tabId: number,
@@ -1046,6 +1076,7 @@ function parseNetworkResponse(
     kind: "response",
     method: info?.method,
     url,
+    request_id: raw.requestId as string | undefined,
     status: typeof response.status === "number" ? response.status : undefined,
     status_text: typeof response.statusText === "string" ? response.statusText : undefined,
     mime_type: typeof response.mimeType === "string" ? response.mimeType : undefined,
@@ -1064,6 +1095,7 @@ function parseNetworkFailure(
     kind: "failure",
     method: info?.method,
     url: info?.url,
+    request_id: raw.requestId as string | undefined,
     error_text: typeof raw.errorText === "string" ? raw.errorText : undefined,
     resource_type: typeof raw.type === "string" ? raw.type : info?.resourceType,
     timestamp: typeof raw.timestamp === "number" ? raw.timestamp : undefined,
@@ -1075,6 +1107,7 @@ function makeNetworkEntry(input: {
   kind: NetworkEntryKind;
   method?: string;
   url?: string;
+  request_id?: string;
   status?: number;
   status_text?: string;
   mime_type?: string;
@@ -1096,6 +1129,7 @@ function makeNetworkEntry(input: {
     kind: input.kind,
     method: projectedMethod?.text,
     url: projectedUrl?.text,
+    request_id: input.request_id,
     status: input.status,
     status_text: projectedStatusText?.text,
     mime_type: projectedMimeType?.text,

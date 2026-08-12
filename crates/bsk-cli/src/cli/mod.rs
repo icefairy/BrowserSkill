@@ -22,6 +22,7 @@ pub mod interaction;
 pub mod logs;
 pub mod navigate;
 pub mod network;
+pub mod network_body;
 pub mod observe;
 pub mod record;
 pub mod record_state;
