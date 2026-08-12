@@ -324,6 +324,172 @@ export class ChromiumCdp {
     };
   }
 
+  /** Cookie management via CDP `Network.*` methods. */
+  async getCookies(tabId: number, url: string | undefined): Promise<{ cookies?: CdpCookie[] }> {
+    if (!this.attachedTabs.has(tabId)) {
+      await this.ensureAttached(tabId);
+    }
+    const params: Record<string, unknown> = {};
+    if (url) params.url = url;
+    return await this.send<{ cookies?: CdpCookie[] }>(tabId, "Network.getCookies", params);
+  }
+
+  async setCookie(
+    tabId: number,
+    cookie: {
+      name: string;
+      value: string;
+      domain?: string;
+      path?: string;
+      expires?: number;
+      httpOnly?: boolean;
+      secure?: boolean;
+      sameSite?: string;
+      priority?: string;
+    },
+  ): Promise<{ ok?: boolean }> {
+    if (!this.attachedTabs.has(tabId)) {
+      await this.ensureAttached(tabId);
+    }
+    return await this.send<{ ok?: boolean }>(tabId, "Network.setCookie", {
+      cookie: {
+        name: cookie.name,
+        value: cookie.value,
+        ...(cookie.domain ? { domain: cookie.domain } : {}),
+        ...(cookie.path ? { path: cookie.path } : {}),
+        ...(cookie.expires ? { expires: cookie.expires } : {}),
+        ...(cookie.httpOnly !== undefined ? { httpOnly: cookie.httpOnly } : {}),
+        ...(cookie.secure !== undefined ? { secure: cookie.secure } : {}),
+        ...(cookie.sameSite ? { sameSite: cookie.sameSite } : {}),
+        ...(cookie.priority ? { priority: cookie.priority } : {}),
+      },
+    });
+  }
+
+  async deleteCookie(
+    tabId: number,
+    name: string,
+    domain?: string,
+    path?: string,
+    url?: string,
+  ): Promise<{ ok?: boolean; deletedCount?: number }> {
+    if (!this.attachedTabs.has(tabId)) {
+      await this.ensureAttached(tabId);
+    }
+    const params: Record<string, unknown> = { name };
+    if (url) {
+      params.url = url;
+    } else {
+      if (domain) params.domain = domain;
+      if (path) params.path = path;
+    }
+    return await this.send<{ ok?: boolean; deletedCount?: number }>(
+      tabId,
+      "Network.deleteCookies",
+      params,
+    );
+  }
+
+  /** DOM search via CDP `DOM.performSearch` / `DOM.getSearchResults` / `DOM.discardSearchResults`. */
+  async performSearch(
+    tabId: number,
+    query: string,
+    maxResults?: number,
+  ): Promise<{ searchId?: number; resultCount?: number }> {
+    if (!this.attachedTabs.has(tabId)) {
+      await this.ensureAttached(tabId);
+    }
+    return await this.send<{ searchId?: number; resultCount?: number }>(
+      tabId,
+      "DOM.performSearch",
+      {
+        query,
+        ...(maxResults ? { maxResults } : {}),
+      },
+    );
+  }
+
+  async getSearchResults(
+    tabId: number,
+    searchId: number,
+    fromIndex: number,
+    toIndex: number,
+  ): Promise<Array<{ nodeId?: number; backendNodeId?: number }>> {
+    if (!this.attachedTabs.has(tabId)) {
+      await this.ensureAttached(tabId);
+    }
+    return await this.send<Array<{ nodeId?: number; backendNodeId?: number }>>(
+      tabId,
+      "DOM.getSearchResults",
+      {
+        searchId,
+        fromIndex,
+        toIndex,
+      },
+    );
+  }
+
+  async getOuterHTML(
+    tabId: number,
+    nodeId?: number,
+    backendNodeId?: number,
+  ): Promise<{ outerHTML?: string }> {
+    if (!this.attachedTabs.has(tabId)) {
+      await this.ensureAttached(tabId);
+    }
+    const params: Record<string, unknown> = {};
+    if (nodeId) params.nodeId = nodeId;
+    if (backendNodeId) params.backendNodeId = backendNodeId;
+    return await this.send<{ outerHTML?: string }>(tabId, "DOM.getOuterHTML", params);
+  }
+
+  async discardSearchResults(tabId: number, searchId: number): Promise<unknown> {
+    if (!this.attachedTabs.has(tabId)) {
+      await this.ensureAttached(tabId);
+    }
+    return await this.send<unknown>(tabId, "DOM.discardSearchResults", {
+      searchId,
+    });
+  }
+
+  /** Event listeners via CDP `DOMDebugger.getEventListeners`. */
+  async getEventListeners(
+    tabId: number,
+    _objectId?: string,
+    eventType?: string,
+  ): Promise<{
+    listeners?: Array<{
+      type?: string;
+      useCapture?: boolean;
+      passive?: boolean;
+      once?: boolean;
+      scriptId?: string;
+      url?: string;
+      lineNumber?: number;
+      columnNumber?: number;
+      listenerId?: number;
+    }>;
+  }> {
+    if (!this.attachedTabs.has(tabId)) {
+      await this.ensureAttached(tabId);
+    }
+    return await this.send<{
+      listeners?: Array<{
+        type?: string;
+        useCapture?: boolean;
+        passive?: boolean;
+        once?: boolean;
+        scriptId?: string;
+        url?: string;
+        lineNumber?: number;
+        columnNumber?: number;
+        listenerId?: number;
+      }>;
+    }>(tabId, "DOMDebugger.getEventListeners", {
+      ...(eventType ? { eventType } : {}),
+    });
+  }
+
   /** Detach if attached; never throws. */
   async detach(tabId: number): Promise<void> {
     this.attachInFlight.delete(tabId);

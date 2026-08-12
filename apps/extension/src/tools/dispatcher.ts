@@ -4,6 +4,13 @@ import type { Transport } from "@/transport/transport";
 import type {
   ClickParams,
   ConsoleParams,
+  CookieDeleteParams,
+  CookieGetParams,
+  CookieSetParams,
+  DomSearchParams,
+  DomGetSearchResultsParams,
+  DomDiscardSearchResultsParams,
+  EventListenersParams,
   EmulateParams,
   EvaluateParams,
   FillParams,
@@ -32,6 +39,19 @@ import type {
 } from "@/transport/types";
 import { isRequestFrame } from "@/transport/types";
 import { handleConsole } from "./console";
+import {
+  handleCookieDelete,
+  handleCookieGet,
+  handleCookieSet,
+  type CookieCdpRunner,
+} from "./cookie";
+import {
+  handleDomDiscardSearchResults,
+  handleDomGetSearchResults,
+  handleDomSearch,
+  type DomSearchCdpRunner,
+} from "./dom_search";
+import { handleEventListeners, type EventListenersCdpRunner } from "./event_listeners";
 import { type EmulateCdpRunner, handleEmulate } from "./emulate";
 import { handleEvaluate } from "./evaluate";
 import { handleRequestHelp } from "./human-loop";
@@ -337,6 +357,62 @@ export class ToolDispatcher {
           this.sessions,
           req.params as NetworkParams,
           this.cdp ? { cdp: this.cdp, tabsApi: chromeTabsApi } : undefined,
+        );
+      case "tool.cookie_get":
+        return handleCookieGet(
+          this.sessions,
+          req.params as CookieGetParams,
+          this.cdp
+            ? { cdp: this.cdp as unknown as CookieCdpRunner, tabsApi: chromeTabsApi }
+            : undefined,
+        );
+      case "tool.cookie_set":
+        return handleCookieSet(
+          this.sessions,
+          req.params as CookieSetParams,
+          this.cdp
+            ? { cdp: this.cdp as unknown as CookieCdpRunner, tabsApi: chromeTabsApi }
+            : undefined,
+        );
+      case "tool.cookie_delete":
+        return handleCookieDelete(
+          this.sessions,
+          req.params as CookieDeleteParams,
+          this.cdp
+            ? { cdp: this.cdp as unknown as CookieCdpRunner, tabsApi: chromeTabsApi }
+            : undefined,
+        );
+      case "tool.dom_search":
+        return handleDomSearch(
+          this.sessions,
+          req.params as DomSearchParams,
+          this.cdp
+            ? { cdp: this.cdp as unknown as DomSearchCdpRunner, tabsApi: chromeTabsApi }
+            : undefined,
+        );
+      case "tool.dom_get_search_results":
+        return handleDomGetSearchResults(
+          this.sessions,
+          req.params as DomGetSearchResultsParams,
+          this.cdp
+            ? { cdp: this.cdp as unknown as DomSearchCdpRunner, tabsApi: chromeTabsApi }
+            : undefined,
+        );
+      case "tool.dom_discard_search_results":
+        return handleDomDiscardSearchResults(
+          this.sessions,
+          req.params as DomDiscardSearchResultsParams,
+          this.cdp
+            ? { cdp: this.cdp as unknown as DomSearchCdpRunner, tabsApi: chromeTabsApi }
+            : undefined,
+        );
+      case "tool.event_listeners":
+        return handleEventListeners(
+          this.sessions,
+          req.params as EventListenersParams,
+          this.cdp
+            ? { cdp: this.cdp as unknown as EventListenersCdpRunner, tabsApi: chromeTabsApi }
+            : undefined,
         );
       case "tool.snapshot":
         return this.withHoverReassert(req.params as SnapshotParams, () =>

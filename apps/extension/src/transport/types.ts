@@ -204,6 +204,133 @@ export interface NetworkResult {
   truncated: boolean;
 }
 
+export interface Cookie {
+  name: string;
+  value: string;
+  domain: string;
+  path: string;
+  size: number;
+  http_only: boolean;
+  secure: boolean;
+  session: boolean;
+  same_site: string;
+  expires?: number;
+  priority: string;
+}
+
+export interface CookieGetParams {
+  session_id: string;
+  tab_id?: number;
+  url?: string;
+}
+
+export interface CookieGetResult {
+  tab_id: number;
+  cookies: Cookie[];
+}
+
+export interface CookieSetParams {
+  session_id: string;
+  tab_id?: number;
+  name: string;
+  value: string;
+  domain?: string;
+  path?: string;
+  expires?: number;
+  http_only?: boolean;
+  secure?: boolean;
+  same_site?: string;
+  priority?: string;
+}
+
+export interface CookieSetResult {
+  tab_id: number;
+  ok: boolean;
+  error_text?: string;
+}
+
+export interface CookieDeleteParams {
+  session_id: string;
+  tab_id?: number;
+  name: string;
+  domain?: string;
+  path?: string;
+  url?: string;
+}
+
+export interface CookieDeleteResult {
+  tab_id: number;
+  deleted_count: number;
+  error_text?: string;
+}
+
+export interface DomSearchParams {
+  session_id: string;
+  tab_id?: number;
+  query: string;
+  max_results: number;
+}
+
+export interface DomSearchResult {
+  tab_id: number;
+  search_id: number;
+  result_count: number;
+}
+
+export interface DomGetSearchResultsParams {
+  session_id: string;
+  tab_id?: number;
+  search_id: number;
+  from_index: number;
+  to_index: number;
+}
+
+export interface DomNodeInfo {
+  node_id: number;
+  outer_html?: string;
+  tag_name?: string;
+  text_content?: string;
+}
+
+export interface DomGetSearchResultsResult {
+  tab_id: number;
+  nodes: DomNodeInfo[];
+}
+
+export interface DomDiscardSearchResultsParams {
+  session_id: string;
+  tab_id?: number;
+  search_id: number;
+}
+
+export interface DomDiscardSearchResultsResult {
+  tab_id: number;
+}
+
+export interface EventListenersParams {
+  session_id: string;
+  tab_id?: number;
+  ref?: string;
+  selector?: string;
+  event_type?: string;
+}
+
+export interface EventListener {
+  event_type: string;
+  listener_id?: number;
+  url?: string;
+  line?: number;
+  column?: number;
+  description?: string;
+  is_inline: boolean;
+  capture: boolean;
+}
+
+export interface EventListenersResult {
+  tab_id: number;
+  listeners: EventListener[];
+}
+
 export type TabScopeFilter = "user" | "agent" | "all";
 
 export interface TabInfo {

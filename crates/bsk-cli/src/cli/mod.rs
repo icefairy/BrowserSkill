@@ -6,9 +6,11 @@ pub mod browser_wait;
 pub mod browsers;
 pub mod business_rpc;
 pub mod console;
+pub mod cookie;
 pub mod daemon;
 pub mod dialogs;
 pub mod doctor;
+pub mod dom_search;
 pub mod emulate;
 pub mod ensure_daemon;
 pub mod error;
@@ -36,7 +38,9 @@ pub mod window;
 use clap::{Args, Parser, Subcommand};
 
 use crate::cli::console::ConsoleArgs;
+use crate::cli::cookie::CookieArgs;
 use crate::cli::daemon::DaemonCmd;
+use crate::cli::dom_search::DomSearchArgs;
 use crate::cli::emulate::EmulateArgs;
 use crate::cli::evaluate::EvaluateArgs;
 use crate::cli::get_html::GetHtmlArgs;
@@ -142,6 +146,13 @@ pub enum Command {
 
     /// Read buffered network responses / failures.
     Network(NetworkArgs),
+
+    /// Manage browser cookies (get/set/delete).
+    Cookie(CookieArgs),
+
+    /// Search DOM for text/substring.
+    #[command(name = "dom-search")]
+    DomSearch(DomSearchArgs),
 
     /// Dump raw HTML for a tab or a snapshot ref.
     #[command(name = "get-html")]

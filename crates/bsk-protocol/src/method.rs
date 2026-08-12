@@ -98,6 +98,20 @@ pub enum Method {
     ToolWaitMs,
     #[serde(rename = "tool.request_help")]
     ToolRequestHelp,
+    #[serde(rename = "tool.cookie_get")]
+    ToolCookieGet,
+    #[serde(rename = "tool.cookie_set")]
+    ToolCookieSet,
+    #[serde(rename = "tool.cookie_delete")]
+    ToolCookieDelete,
+    #[serde(rename = "tool.dom_search")]
+    ToolDomSearch,
+    #[serde(rename = "tool.dom_get_search_results")]
+    ToolDomGetSearchResults,
+    #[serde(rename = "tool.dom_discard_search_results")]
+    ToolDomDiscardSearchResults,
+    #[serde(rename = "tool.event_listeners")]
+    ToolEventListeners,
     #[serde(rename = "tool.record_start")]
     ToolRecordStart,
     #[serde(rename = "tool.record_stop")]
@@ -175,6 +189,13 @@ impl Method {
             | Method::ToolScreenshot
             | Method::ToolConsole
             | Method::ToolNetwork
+            | Method::ToolCookieGet
+            | Method::ToolCookieSet
+            | Method::ToolCookieDelete
+            | Method::ToolDomSearch
+            | Method::ToolDomGetSearchResults
+            | Method::ToolDomDiscardSearchResults
+            | Method::ToolEventListeners
             | Method::ToolWaitForNavigation
             | Method::ToolWaitMs
             | Method::ToolRequestHelp
