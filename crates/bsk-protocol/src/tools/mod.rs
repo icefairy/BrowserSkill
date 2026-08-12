@@ -18,6 +18,7 @@ pub mod session;
 pub mod tabs;
 pub mod waits;
 pub mod window;
+pub mod ws_frames;
 
 pub use console::*;
 pub use cookie::*;
@@ -37,3 +38,4 @@ pub use session::*;
 pub use tabs::*;
 pub use waits::*;
 pub use window::*;
+pub use ws_frames::*;

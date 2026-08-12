@@ -30,6 +30,8 @@ import type {
   NetworkEntry,
   NetworkEntryKind,
   NetworkResult,
+  WsFrameEntry,
+  WsFramesResult,
 } from "@/transport/types";
 
 /**
@@ -110,6 +112,8 @@ const MAX_CONSOLE_STACK_FRAMES = 20;
 const MAX_NETWORK_BUFFER = 200;
 const MAX_NETWORK_FIELD_LENGTH = 4096;
 const MAX_NETWORK_REQUEST_META = 1024;
+const MAX_WS_BUFFER = 200;
+const MAX_WS_FIELD_LENGTH = 4096;
 
 interface ParsedDialogOpening {
   type: JavaScriptDialogType;
@@ -122,6 +126,12 @@ interface ParsedDialogOpening {
 interface ParsedConsoleEntry extends Omit<ConsoleEntry, "sequence"> {}
 
 interface ParsedNetworkEntry extends Omit<NetworkEntry, "sequence"> {}
+
+interface ParsedWsFrameEntry
+  extends Omit<
+    WsFrameEntry,
+    "sequence"
+  > {}
 
 /** Bounded request metadata remembered from `requestWillBeSent`. */
 interface NetworkRequestMeta {
@@ -149,10 +159,15 @@ export class ChromiumCdp {
   private readonly networkSequences = new Map<number, number>();
   private readonly networkDomainsEnabledTabs = new Set<number>();
   private readonly networkRequestMeta = new Map<number, Map<string, NetworkRequestMeta>>();
+  // WebSocket frame capture
+  private readonly wsFrameBuffers = new Map<number, WsFrameEntry[]>();
+  private readonly wsFrameSequences = new Map<number, number>();
+  private readonly wsDomainsEnabledTabs = new Set<number>();
   private detachSubscription: { dispose(): void } | null = null;
   private dialogSubscription: { dispose(): void } | null = null;
   private consoleSubscription: { dispose(): void } | null = null;
   private networkSubscription: { dispose(): void } | null = null;
+  private wsSubscription: { dispose(): void } | null = null;
 
   constructor(api: CdpDebuggerApi = chromeDebuggerApi) {
     this.api = api;
@@ -160,6 +175,7 @@ export class ChromiumCdp {
     this.bindDialogHandler();
     this.bindConsoleHandler();
     this.bindNetworkHandler();
+    this.bindWsFramesHandler();
   }
 
   /** Attach to `tabId` if we haven't already in this driver. */
@@ -176,6 +192,7 @@ export class ChromiumCdp {
         await this.enablePageDomain(tabId);
         await this.enableConsoleDomains(tabId);
         await this.enableNetworkDomainBestEffort(tabId);
+        await this.enableWsDomainBestEffort(tabId);
         this.attachedTabs.add(tabId);
       } catch (err) {
         // A CDP domain enable failed after the raw attach succeeded
@@ -624,6 +641,51 @@ export class ChromiumCdp {
     }
   }
 
+  private async enableWsDomain(tabId: number): Promise<void> {
+    if (this.wsDomainsEnabledTabs.has(tabId)) return;
+    await this.api.sendCommand({ tabId }, "WebSocket.enable", {});
+    this.wsDomainsEnabledTabs.add(tabId);
+  }
+
+  private async enableWsDomainBestEffort(tabId: number): Promise<void> {
+    try {
+      await this.enableWsDomain(tabId);
+    } catch (err) {
+      console.debug("[bsk cdp] WebSocket domain enable failed", { tabId, err });
+    }
+  }
+
+  /** Ensure CDP domains for WebSocket frame capture are enabled. */
+  async ensureWsCapture(tabId: number): Promise<void> {
+    if (!this.attachedTabs.has(tabId)) {
+      await this.ensureAttached(tabId);
+    }
+    await this.enableWsDomain(tabId);
+  }
+
+  /** WebSocket frames observed on `tabId`. */
+  wsFramesSince(
+    tabId: number,
+    since: number | undefined,
+    limit: number,
+    maxTextChars: number,
+  ): WsFramesResult {
+    const buf = this.wsFrameBuffers.get(tabId) ?? [];
+    const { entries, nextSince, truncated } = readBufferedEntries(
+      buf,
+      this.wsFrameSequences.get(tabId) ?? 0,
+      since,
+      limit,
+      (entry) => projectWsFrameEntry(entry, maxTextChars),
+    );
+    return {
+      tab_id: tabId,
+      frames: entries,
+      next_since: nextSince,
+      truncated,
+    };
+  }
+
   private bindDialogHandler(): void {
     if (this.dialogSubscription) return;
     const listener = (source: chrome.debugger.Debuggee, method: string, params: unknown) => {
@@ -747,6 +809,32 @@ export class ChromiumCdp {
     const sequence = (this.networkSequences.get(tabId) ?? 0) + 1;
     this.networkSequences.set(tabId, sequence);
     appendBoundedEntry(this.networkBuffers, tabId, { ...entry, sequence }, MAX_NETWORK_BUFFER);
+  }
+
+  private appendWsFrame(tabId: number, entry: ParsedWsFrameEntry | null): void {
+    if (!entry) return;
+    const sequence = (this.wsFrameSequences.get(tabId) ?? 0) + 1;
+    this.wsFrameSequences.set(tabId, sequence);
+    appendBoundedEntry(this.wsFrameBuffers, tabId, { ...entry, sequence }, MAX_WS_BUFFER);
+  }
+
+  private bindWsFramesHandler(): void {
+    if (this.wsSubscription) return;
+    const listener = (source: chrome.debugger.Debuggee, method: string, params: unknown) => {
+      const tabId = source.tabId;
+      if (typeof tabId !== "number") return;
+      switch (method) {
+        case "WebSocket.frameSent":
+        case "WebSocket.frameReceived":
+        case "WebSocket.requestServed":
+          this.appendWsFrame(tabId, parseWsFrame(method, params));
+          break;
+      }
+    };
+    this.api.onEvent.addListener(listener);
+    this.wsSubscription = {
+      dispose: () => this.api.onEvent.removeListener(listener),
+    };
   }
 
   /** Remember `requestWillBeSent` metadata so responses/failures can be attributed. */
@@ -1164,6 +1252,64 @@ function projectNetworkEntry(entry: NetworkEntry, maxTextChars: number): Network
     timestamp: entry.timestamp,
     truncated:
       entry.truncated || (projectedUrl?.truncated ?? false) || (projectedError?.truncated ?? false),
+  };
+}
+
+function parseWsFrame(
+  method: string,
+  params: unknown,
+): ParsedWsFrameEntry | null {
+  const raw = (params ?? {}) as Record<string, unknown>;
+  const direction =
+    method === "WebSocket.frameSent"
+      ? "sent"
+      : "received";
+  const opcode = typeof raw.opcode === "string"
+    ? (raw.opcode as WsFrameOpcode)
+    : "text";
+  const url = typeof raw.url === "string" ? raw.url : undefined;
+  const timestamp = typeof raw.timestamp === "number" ? raw.timestamp : undefined;
+  const byteSize = typeof raw.payloadData === "string" ? raw.payloadData.length : 0;
+  const truncated = false;
+
+  const closeCode =
+    typeof raw.closeCode === "number" ? raw.closeCode : undefined;
+  const closeReason =
+    typeof raw.reason === "string" ? raw.reason : undefined;
+
+  return {
+    direction,
+    opcode,
+    url: truncateOptionalText(url, MAX_WS_FIELD_LENGTH)?.text,
+    text: "",
+    truncated,
+    byte_size: byteSize,
+    timestamp,
+    close_code: closeCode,
+    close_reason: closeReason,
+  };
+}
+
+function projectWsFrameEntry(
+  entry: WsFrameEntry,
+  maxTextChars: number,
+): WsFrameEntry {
+  const projectedUrl = truncateOptionalText(entry.url, maxTextChars);
+  const projectedText = truncateText(entry.text, maxTextChars);
+  const projectedCloseReason =
+    entry.close_reason !== undefined
+      ? truncateText(entry.close_reason, maxTextChars)
+      : undefined;
+  return {
+    direction: entry.direction,
+    opcode: entry.opcode,
+    url: projectedUrl?.text,
+    text: projectedText.text,
+    truncated: entry.truncated || projectedText.truncated || (projectedUrl?.truncated ?? false),
+    byte_size: entry.byte_size,
+    timestamp: entry.timestamp,
+    close_code: entry.close_code,
+    close_reason: projectedCloseReason?.text,
   };
 }
 

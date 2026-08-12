@@ -224,6 +224,37 @@ export interface NetworkBodyResult {
   error_text?: string;
 }
 
+export type WsFrameDirection = "sent" | "received";
+export type WsFrameOpcode = "text" | "binary" | "close" | "ping" | "pong";
+
+export interface WsFrameEntry {
+  direction: WsFrameDirection;
+  opcode: WsFrameOpcode;
+  url?: string;
+  text: string;
+  truncated: boolean;
+  byte_size: number;
+  timestamp?: number;
+  close_code?: number;
+  close_reason?: string;
+}
+
+export interface WsFramesParams {
+  session_id: string;
+  tab_id?: number;
+  since?: number;
+  limit?: number;
+  max_text_chars?: number;
+  url?: string;
+}
+
+export interface WsFramesResult {
+  tab_id: number;
+  entries: WsFrameEntry[];
+  next_since: number;
+  truncated: boolean;
+}
+
 export interface Cookie {
   name: string;
   value: string;

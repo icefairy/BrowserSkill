@@ -92,6 +92,8 @@ pub enum Method {
     ToolNetwork,
     #[serde(rename = "tool.network_body")]
     ToolNetworkBody,
+    #[serde(rename = "tool.ws_frames")]
+    ToolWsFrames,
     #[serde(rename = "tool.evaluate")]
     ToolEvaluate,
     #[serde(rename = "tool.wait_for_navigation")]
@@ -192,6 +194,7 @@ impl Method {
             | Method::ToolConsole
             | Method::ToolNetwork
             | Method::ToolNetworkBody
+            | Method::ToolWsFrames
             | Method::ToolCookieGet
             | Method::ToolCookieSet
             | Method::ToolCookieDelete
