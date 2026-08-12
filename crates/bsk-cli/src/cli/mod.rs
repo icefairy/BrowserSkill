@@ -37,6 +37,7 @@ pub mod update;
 pub mod waits;
 pub mod window;
 pub mod ws_frames;
+pub mod fetch;
 
 use clap::{Args, Parser, Subcommand};
 
@@ -54,7 +55,6 @@ use crate::cli::interaction::{ClickArgs, FillArgs, HoverArgs, PressArgs, SelectA
 use crate::cli::navigate::{NavigateCommand, NavigateHistoryArgs, ReloadArgs};
 use crate::cli::network::NetworkArgs;
 use crate::cli::network_body::NetworkBodyArgs;
-use crate::cli::ws_frames::WsFramesArgs;
 use crate::cli::observe::ObserveArgs;
 use crate::cli::record::RecordCmd;
 use crate::cli::screenshot::ScreenshotArgs;
@@ -64,6 +64,8 @@ use crate::cli::tab::TabCmd;
 use crate::cli::update::UpdateArgs;
 use crate::cli::waits::{WaitForNavigationArgs, WaitMsArgs};
 use crate::cli::window::WindowCmd;
+use crate::cli::ws_frames::WsFramesArgs;
+use crate::cli::fetch::FetchArgs;
 
 /// Tool calls wait slightly longer than the daemon's 30s tool timeout so
 /// callers receive the structured daemon timeout instead of dropping the
@@ -160,6 +162,10 @@ pub enum Command {
     /// Capture WebSocket frames sent/received on a tab.
     #[command(name = "ws-frames")]
     WsFrames(WsFramesArgs),
+
+    /// Intercept and control network requests.
+    #[command(name = "fetch")]
+    Fetch(FetchArgs),
 
     /// Dump event listeners attached to a DOM element.
     #[command(name = "event-listeners")]

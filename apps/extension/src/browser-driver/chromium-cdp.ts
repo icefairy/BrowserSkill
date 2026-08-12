@@ -159,11 +159,15 @@ export class ChromiumCdp {
   private readonly wsFrameBuffers = new Map<number, WsFrameEntry[]>();
   private readonly wsFrameSequences = new Map<number, number>();
   private readonly wsDomainsEnabledTabs = new Set<number>();
+  // Fetch (request interception)
+  private readonly fetchPausedBuffers = new Map<number, FetchPausedRequest[]>();
+  private readonly fetchDomainsEnabledTabs = new Set<number>();
   private detachSubscription: { dispose(): void } | null = null;
   private dialogSubscription: { dispose(): void } | null = null;
   private consoleSubscription: { dispose(): void } | null = null;
   private networkSubscription: { dispose(): void } | null = null;
   private wsSubscription: { dispose(): void } | null = null;
+  private fetchSubscription: { dispose(): void } | null = null;
 
   constructor(api: CdpDebuggerApi = chromeDebuggerApi) {
     this.api = api;
@@ -831,6 +835,73 @@ export class ChromiumCdp {
     this.wsSubscription = {
       dispose: () => this.api.onEvent.removeListener(listener),
     };
+  }
+
+  /** CDP `Fetch.enable` — start intercepting matching requests. */
+  async fetchEnable(
+    tabId: number,
+    patterns?: { url?: string; urlMatchMode?: string; requestStage?: string }[],
+  ): Promise<{ enabled?: boolean }> {
+    if (!this.attachedTabs.has(tabId)) {
+      await this.ensureAttached(tabId);
+    }
+    const params: Record<string, unknown> = { enable: true };
+    if (patterns && patterns.length > 0) params.patterns = patterns;
+    return await this.send<{ enabled?: boolean }>(tabId, "Fetch.enable", params);
+  }
+
+  /** CDP `Fetch.disable` — stop intercepting. */
+  async fetchDisable(tabId: number): Promise<void> {
+    if (!this.attachedTabs.has(tabId)) {
+      await this.ensureAttached(tabId);
+    }
+    await this.send(tabId, "Fetch.disable", {});
+  }
+
+  /** CDP `Fetch.continueRequest` — continue a paused request. */
+  async fetchContinueRequest(
+    tabId: number,
+    requestId: string,
+    params?: {
+      method?: string;
+      url?: string;
+      headers?: Array<{ name: string; value: string }>;
+      postData?: string;
+    },
+  ): Promise<void> {
+    if (!this.attachedTabs.has(tabId)) {
+      await this.ensureAttached(tabId);
+    }
+    await this.send(tabId, "Fetch.continueRequest", { requestId, ...params });
+  }
+
+  /** CDP `Fetch.fulfillRequest` — reply to a paused request. */
+  async fetchFulfillRequest(
+    tabId: number,
+    requestId: string,
+    params?: {
+      responseCode?: number;
+      responsePhrase?: string;
+      headers?: Array<{ name: string; value: string }>;
+      body?: string;
+    },
+  ): Promise<void> {
+    if (!this.attachedTabs.has(tabId)) {
+      await this.ensureAttached(tabId);
+    }
+    await this.send(tabId, "Fetch.fulfillRequest", { requestId, ...params });
+  }
+
+  /** CDP `Fetch.failRequest` — fail a paused request. */
+  async fetchFailRequest(
+    tabId: number,
+    requestId: string,
+    errorReason: string,
+  ): Promise<void> {
+    if (!this.attachedTabs.has(tabId)) {
+      await this.ensureAttached(tabId);
+    }
+    await this.send(tabId, "Fetch.failRequest", { requestId, errorReason });
   }
 
   /** Remember `requestWillBeSent` metadata so responses/failures can be attributed. */

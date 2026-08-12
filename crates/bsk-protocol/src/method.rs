@@ -94,6 +94,18 @@ pub enum Method {
     ToolNetworkBody,
     #[serde(rename = "tool.ws_frames")]
     ToolWsFrames,
+    #[serde(rename = "tool.fetch_enable")]
+    ToolFetchEnable,
+    #[serde(rename = "tool.fetch_disable")]
+    ToolFetchDisable,
+    #[serde(rename = "tool.fetch_list_paused")]
+    ToolFetchListPaused,
+    #[serde(rename = "tool.fetch_continue_request")]
+    ToolFetchContinueRequest,
+    #[serde(rename = "tool.fetch_fulfill_request")]
+    ToolFetchFulfillRequest,
+    #[serde(rename = "tool.fetch_fail_request")]
+    ToolFetchFailRequest,
     #[serde(rename = "tool.evaluate")]
     ToolEvaluate,
     #[serde(rename = "tool.wait_for_navigation")]
@@ -175,6 +187,11 @@ impl Method {
             | Method::ToolPress
             | Method::ToolSelect
             | Method::ToolEvaluate
+            // Fetch continue/fulfill/fail actively modify browser network
+            // behavior; gate behind pending-interrupt like other writes.
+            | Method::ToolFetchContinueRequest
+            | Method::ToolFetchFulfillRequest
+            | Method::ToolFetchFailRequest
             // May navigate via optional `url` and changes Agent Window
             // chrome; gate behind pending-interrupt like other writes.
             | Method::ToolRecordStart => MethodEffect::BrowserMutation,
@@ -195,6 +212,9 @@ impl Method {
             | Method::ToolNetwork
             | Method::ToolNetworkBody
             | Method::ToolWsFrames
+            | Method::ToolFetchEnable
+            | Method::ToolFetchDisable
+            | Method::ToolFetchListPaused
             | Method::ToolCookieGet
             | Method::ToolCookieSet
             | Method::ToolCookieDelete

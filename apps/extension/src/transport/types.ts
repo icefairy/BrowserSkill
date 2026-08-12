@@ -250,9 +250,117 @@ export interface WsFramesParams {
 
 export interface WsFramesResult {
   tab_id: number;
-  entries: WsFrameEntry[];
+  frames: WsFrameEntry[];
   next_since: number;
   truncated: boolean;
+}
+
+export type FetchPatternMode = "exact" | "glob" | "regex";
+export type FetchRequestStage = "request" | "response";
+export type FetchErrorReason =
+  | "aborted"
+  | "access_denied"
+  | "address_unreachable"
+  | "blocked_by_client"
+  | "blocked_by_response"
+  | "connection_aborted"
+  | "connection_closed"
+  | "connection_failed"
+  | "connection_reset"
+  | "internet_disconnected"
+  | "name_not_resolved"
+  | "timed_out";
+
+export interface FetchPattern {
+  url: string;
+  url_match_mode?: FetchPatternMode;
+  request_stage?: FetchRequestStage;
+}
+
+export interface FetchHeader {
+  name: string;
+  value: string;
+}
+
+export interface FetchEnableParams {
+  session_id: string;
+  tab_id?: number;
+  patterns?: FetchPattern[];
+}
+
+export interface FetchEnableResult {
+  tab_id: number;
+  enabled: boolean;
+}
+
+export interface FetchDisableParams {
+  session_id: string;
+  tab_id?: number;
+}
+
+export interface FetchDisableResult {
+  tab_id: number;
+}
+
+export interface FetchPausedRequest {
+  request_id: string;
+  method: string;
+  url: string;
+  headers: FetchHeader[];
+  post_data?: string;
+  has_post_data: boolean;
+}
+
+export interface FetchListPausedParams {
+  session_id: string;
+  tab_id?: number;
+}
+
+export interface FetchListPausedResult {
+  tab_id: number;
+  paused_requests: FetchPausedRequest[];
+}
+
+export interface FetchContinueRequestParams {
+  session_id: string;
+  tab_id?: number;
+  request_id: string;
+  method?: string;
+  url?: string;
+  headers?: FetchHeader[];
+  post_data?: string;
+}
+
+export interface FetchContinueRequestResult {
+  tab_id: number;
+  error_text?: string;
+}
+
+export interface FetchFulfillRequestParams {
+  session_id: string;
+  tab_id?: number;
+  request_id: string;
+  response_code?: number;
+  response_phrase?: string;
+  headers?: FetchHeader[];
+  body?: string;
+}
+
+export interface FetchFulfillRequestResult {
+  tab_id: number;
+  error_text?: string;
+}
+
+export interface FetchFailRequestParams {
+  session_id: string;
+  tab_id?: number;
+  request_id: string;
+  error_reason: FetchErrorReason;
+}
+
+export interface FetchFailRequestResult {
+  tab_id: number;
+  error_text?: string;
 }
 
 export interface Cookie {

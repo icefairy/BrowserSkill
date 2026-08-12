@@ -65,7 +65,25 @@ import {
 import { handleNetwork, type NetworkCdpRunner } from "./network";
 import { handleNetworkBody, type NetworkBodyCdpRunner } from "./network_body";
 import { handleWsFrames, type WsFramesCdpRunner } from "./ws_frames";
-import type { NetworkBodyParams, WsFramesParams } from "@/transport/types";
+import {
+  handleFetchEnable,
+  handleFetchDisable,
+  handleFetchContinueRequest,
+  handleFetchFulfillRequest,
+  handleFetchFailRequest,
+  handleFetchListPaused,
+  type FetchCdpRunner,
+} from "./fetch";
+import type {
+  NetworkBodyParams,
+  WsFramesParams,
+  FetchEnableParams,
+  FetchDisableParams,
+  FetchContinueRequestParams,
+  FetchFulfillRequestParams,
+  FetchFailRequestParams,
+  FetchListPausedParams,
+} from "@/transport/types";
 import {
   type CdpRunner,
   chromeTabsCaptureApi,
@@ -375,6 +393,54 @@ export class ToolDispatcher {
           req.params as WsFramesParams,
           this.cdp
             ? { cdp: this.cdp as unknown as WsFramesCdpRunner, tabsApi: chromeTabsApi }
+            : undefined,
+        );
+      case "tool.fetch_enable":
+        return handleFetchEnable(
+          this.sessions,
+          req.params as FetchEnableParams,
+          this.cdp
+            ? { cdp: this.cdp as unknown as FetchCdpRunner, tabsApi: chromeTabsApi }
+            : undefined,
+        );
+      case "tool.fetch_disable":
+        return handleFetchDisable(
+          this.sessions,
+          req.params as FetchDisableParams,
+          this.cdp
+            ? { cdp: this.cdp as unknown as FetchCdpRunner, tabsApi: chromeTabsApi }
+            : undefined,
+        );
+      case "tool.fetch_continue_request":
+        return handleFetchContinueRequest(
+          this.sessions,
+          req.params as FetchContinueRequestParams,
+          this.cdp
+            ? { cdp: this.cdp as unknown as FetchCdpRunner, tabsApi: chromeTabsApi }
+            : undefined,
+        );
+      case "tool.fetch_fulfill_request":
+        return handleFetchFulfillRequest(
+          this.sessions,
+          req.params as FetchFulfillRequestParams,
+          this.cdp
+            ? { cdp: this.cdp as unknown as FetchCdpRunner, tabsApi: chromeTabsApi }
+            : undefined,
+        );
+      case "tool.fetch_fail_request":
+        return handleFetchFailRequest(
+          this.sessions,
+          req.params as FetchFailRequestParams,
+          this.cdp
+            ? { cdp: this.cdp as unknown as FetchCdpRunner, tabsApi: chromeTabsApi }
+            : undefined,
+        );
+      case "tool.fetch_list_paused":
+        return handleFetchListPaused(
+          this.sessions,
+          req.params as FetchListPausedParams,
+          this.cdp
+            ? { cdp: this.cdp as unknown as FetchCdpRunner, tabsApi: chromeTabsApi }
             : undefined,
         );
       case "tool.cookie_get":
